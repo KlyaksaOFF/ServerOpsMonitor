@@ -38,6 +38,7 @@ async def connect_terminal(
     active_session['user'] = user
     active_session['password'] = password
     active_session['channel'] = channel
+    await asyncio.to_thread(send_remote_command_terminal, channel=channel, command="echo test")
 
     output = await asyncio.to_thread(read_output, channel)
     result = clean_terminal_output(output)

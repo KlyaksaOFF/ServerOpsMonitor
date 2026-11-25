@@ -3,7 +3,9 @@ import re
 
 import paramiko
 
-
+finished_command = ''
+marker = '__COMMAND_END_aHR0cHM6Ly9naXRodWIuY29tL0tseWFrc2FPRkYvU2VydmVyT3BzTW9uaXRvcg=='
+byte_marker = b'__COMMAND_END_aHR0cHM6Ly9naXRodWIuY29tL0tseWFrc2FPRkYvU2VydmVyT3BzTW9uaXRvcg=='
 def connect_terminal(ip, user, password):
     try:
         ssh = paramiko.SSHClient()
@@ -25,23 +27,23 @@ async def connect_ssh_to_server(ip, user, password):
 
 
 def send_remote_command_terminal(channel, command):
-    channel.send(f"{command}\n")
-    b = channel.send(f"{command}\n")
-    print(b)
+    channel.send(f"{command}; echo {marker}\n")
+    print('метод send_remote_command_terminal выполнен.')
 
 
 def read_output(channel):
     buffer = b""
     print("Buffer ready:", channel.recv_ready())
-    while channel.recv_ready():
+    while byte_marker not in buffer.splitlines():
         buffer += channel.recv(4096)
         print("Buffer:", repr(buffer))
+    print('Метка найдена, цикл метода read_output возвращает данные...')
+    print(buffer.splitlines())
     return buffer.decode()
 
 
 async def output(ip, user, password):
     channel = await connect_ssh_to_server(ip, user, password)
-    await asyncio.sleep(5)
     output = await asyncio.to_thread(read_output, channel)
     return output
 
