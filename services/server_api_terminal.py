@@ -6,6 +6,8 @@ import paramiko
 finished_command = ''
 marker = '__COMMAND_END_aHR0cHM6Ly9naXRodWIuY29tL0tseWFrc2FPRkYvU2VydmVyT3BzTW9uaXRvcg=='
 byte_marker = b'__COMMAND_END_aHR0cHM6Ly9naXRodWIuY29tL0tseWFrc2FPRkYvU2VydmVyT3BzTW9uaXRvcg=='
+
+
 def connect_terminal(ip, user, password):
     try:
         ssh = paramiko.SSHClient()
@@ -27,7 +29,9 @@ async def connect_ssh_to_server(ip, user, password):
 
 
 def send_remote_command_terminal(channel, command):
-    channel.send(f"{command}; echo {marker}\n")
+    channel.send(f"{command}; "
+                 f"echo {marker}"
+                 f"\n")
     print('метод send_remote_command_terminal выполнен.')
 
 
