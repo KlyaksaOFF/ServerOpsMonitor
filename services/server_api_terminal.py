@@ -15,8 +15,18 @@ def connect_terminal(ip, user, password):
         ssh.connect(hostname=ip, username=user, password=password)
         channel = ssh.invoke_shell()
         return channel
+    except paramiko.AuthenticationException:
+        raise ValueError('Ошибка авторизации: Неверный логин или пароль')
+    except paramiko.ssh_exception.NoValidConnectionsError:
+        raise ValueError('Ошибка соединения: Не удалось подключиться к серверу')
+    except paramiko.SSHException:
+        raise ValueError('Протокол: Ошибка протокола SSH')
+    except TimeoutError:
+        raise ValueError('Превышено время ожидания подключения')
+    except OSError:
+        raise ValueError('Сетевая или системная ошибка')
     except Exception as error:
-        raise error
+        raise ValueError(f'Неизвестная ошибка: {error}')
 
 
 async def connect_ssh_to_server(ip, user, password):
@@ -37,10 +47,10 @@ def send_remote_command_terminal(channel, command):
 
 def read_output(channel):
     buffer = b""
-    print("Buffer ready:", channel.recv_ready())
+    print("Buffer готов:", channel.recv_ready())
     while byte_marker not in buffer.splitlines():
         buffer += channel.recv(4096)
-        print("Buffer:", repr(buffer))
+        print("Buffer накапливает данные в цикле, цикл метода read_output активен")
     print('Метка найдена, цикл метода read_output возвращает данные...')
     print(buffer.splitlines())
     return buffer.decode()
@@ -49,6 +59,7 @@ def read_output(channel):
 async def output(ip, user, password):
     channel = await connect_ssh_to_server(ip, user, password)
     output = await asyncio.to_thread(read_output, channel)
+    print("метод output завершён")
     return output
 
 
