@@ -11,7 +11,7 @@ from exceptions.ssh import (
     SSHTimeoutError,
     SSHUnknownError,
     SSHCommandTimeoutError,
-    SSHDecodeError
+    SSHDecodeError, SSHChannelClosedError
 )
 
 finished_command = ''
@@ -94,7 +94,10 @@ def read_output(channel):
         buffer = b""
         print("Buffer готов:", channel.recv_ready())
         while byte_marker not in buffer.splitlines():
-            buffer += channel.recv(4096)
+            chunk = channel.recv(4096)
+            if not chunk:
+                raise SSHChannelClosedError("SSH-канал был закрыт до завершения команды")
+            buffer += chunk
             print("Buffer накапливает данные в цикле, цикл метода read_output активен")
         print('Метка найдена, цикл метода read_output возвращает данные...')
         print(buffer.splitlines())
