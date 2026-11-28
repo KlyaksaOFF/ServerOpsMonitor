@@ -5,13 +5,14 @@ import paramiko
 
 from exceptions.ssh import (
     SSHAuthenticationError,
+    SSHChannelClosedError,
+    SSHCommandTimeoutError,
     SSHConnectionError,
+    SSHDecodeError,
     SSHNetworkError,
     SSHProtocolError,
     SSHTimeoutError,
     SSHUnknownError,
-    SSHCommandTimeoutError,
-    SSHDecodeError, SSHChannelClosedError
 )
 
 finished_command = ''
@@ -127,6 +128,7 @@ def read_output(channel):
         raise SSHUnknownError(
             f'Неизвестная ошибка: {error}'
         ) from error
+
 
 async def output(ip, user, password):
     channel = await connect_ssh_to_server(ip, user, password)

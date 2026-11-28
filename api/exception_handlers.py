@@ -3,14 +3,14 @@ from fastapi.responses import JSONResponse
 
 from exceptions.ssh import (
     SSHAuthenticationError,
+    SSHCommandTimeoutError,
     SSHConnectionError,
+    SSHDecodeError,
     SSHNetworkError,
     SSHProtocolError,
     SSHTerminalError,
     SSHTimeoutError,
     SSHUnknownError,
-    SSHCommandTimeoutError,
-    SSHDecodeError,
 )
 
 SSH_ERROR_MAPPING = {
