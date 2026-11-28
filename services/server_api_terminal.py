@@ -3,6 +3,15 @@ import re
 
 import paramiko
 
+from exceptions.ssh import (
+    SSHAuthenticationError,
+    SSHConnectionError,
+    SSHNetworkError,
+    SSHProtocolError,
+    SSHTimeoutError,
+    SSHUnknownError,
+)
+
 finished_command = ''
 marker = '__COMMAND_END_aHR0cHM6Ly9naXRodWIuY29tL0tseWFrc2FPRkYvU2VydmVyT3BzTW9uaXRvcg=='
 byte_marker = b'__COMMAND_END_aHR0cHM6Ly9naXRodWIuY29tL0tseWFrc2FPRkYvU2VydmVyT3BzTW9uaXRvcg=='
@@ -15,18 +24,35 @@ def connect_terminal(ip, user, password):
         ssh.connect(hostname=ip, username=user, password=password)
         channel = ssh.invoke_shell()
         return channel
-    except paramiko.AuthenticationException:
-        raise ValueError('Ошибка авторизации: Неверный логин или пароль')
-    except paramiko.ssh_exception.NoValidConnectionsError:
-        raise ValueError('Ошибка соединения: Не удалось подключиться к серверу')
-    except paramiko.SSHException:
-        raise ValueError('Протокол: Ошибка протокола SSH')
-    except TimeoutError:
-        raise ValueError('Превышено время ожидания подключения')
-    except OSError:
-        raise ValueError('Сетевая или системная ошибка')
+    except paramiko.AuthenticationException as error:
+        raise SSHAuthenticationError(
+            'Ошибка авторизации: Неверный логин или пароль'
+        ) from error
+
+    except paramiko.ssh_exception.NoValidConnectionsError as error:
+        raise SSHConnectionError(
+            'Ошибка соединения: Не удалось подключиться к серверу'
+        ) from error
+
+    except paramiko.SSHException as error:
+        raise SSHProtocolError(
+            'Ошибка протокола SSH'
+        ) from error
+
+    except TimeoutError as error:
+        raise SSHTimeoutError(
+            'Превышено время ожидания подключения'
+        ) from error
+
+    except OSError as error:
+        raise SSHNetworkError(
+            'Сетевая или системная ошибка'
+        ) from error
+
     except Exception as error:
-        raise ValueError(f'Неизвестная ошибка: {error}')
+        raise SSHUnknownError(
+            f'Неизвестная ошибка: {error}'
+        ) from error
 
 
 async def connect_ssh_to_server(ip, user, password):

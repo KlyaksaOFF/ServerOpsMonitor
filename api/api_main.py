@@ -3,12 +3,14 @@ from os import getenv
 
 import uvicorn
 from dotenv import load_dotenv
+from api.exception_handlers import SSHTerminalError, ssh_terminal_exception_handler
 from fastapi import FastAPI
 
 from api.routes import admins, check_ip, check_url, login, servers, terminal
 from db.db import init_db
 
 app = FastAPI()
+load_dotenv()
 host = getenv("HOST")
 port = int(getenv("PORT"))
 app.include_router(servers.router)
@@ -17,8 +19,12 @@ app.include_router(admins.router)
 app.include_router(check_url.router)
 app.include_router(check_ip.router)
 app.include_router(terminal.router)
-load_dotenv()
 
+
+app.add_exception_handler(
+    SSHTerminalError,
+    ssh_terminal_exception_handler
+)
 
 async def main() -> None:
     await init_db()
