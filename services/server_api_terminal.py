@@ -10,6 +10,7 @@ from exceptions.ssh import (
     SSHProtocolError,
     SSHTimeoutError,
     SSHUnknownError,
+    SSHCommandTimeoutError
 )
 
 finished_command = ''
@@ -65,10 +66,26 @@ async def connect_ssh_to_server(ip, user, password):
 
 
 def send_remote_command_terminal(channel, command):
-    channel.send(f"{command}; "
-                 f"echo {marker}"
-                 f"\n")
-    print('метод send_remote_command_terminal выполнен.')
+    try:
+        channel.send(f"{command}; "
+                     f"echo {marker}"
+                     f"\n")
+        print('метод send_remote_command_terminal выполнен.')
+
+    except TimeoutError as error:
+        raise SSHCommandTimeoutError(
+            'Превышено время ожидания подключения'
+        ) from error
+
+    except OSError as error:
+        raise SSHNetworkError(
+            'Сетевая или системная ошибка'
+        ) from error
+
+    except paramiko.SSHException as error:
+        raise SSHProtocolError(
+            'Ошибка протокола SSH'
+        ) from error
 
 
 def read_output(channel):

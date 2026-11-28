@@ -9,6 +9,7 @@ from exceptions.ssh import (
     SSHTerminalError,
     SSHTimeoutError,
     SSHUnknownError,
+    SSHCommandTimeoutError,
 )
 
 SSH_ERROR_MAPPING = {
@@ -18,6 +19,7 @@ SSH_ERROR_MAPPING = {
     SSHTimeoutError: (status.HTTP_504_GATEWAY_TIMEOUT, "ssh_timeout"),
     SSHNetworkError: (status.HTTP_503_SERVICE_UNAVAILABLE, "ssh_network_unreachable"),
     SSHUnknownError: (status.HTTP_500_INTERNAL_SERVER_ERROR, "ssh_unknown_error"),
+    SSHCommandTimeoutError: (status.HTTP_504_GATEWAY_TIMEOUT, "ssh_command_timeout"),
 }
 
 

@@ -24,3 +24,19 @@ class SSHNetworkError(SSHTerminalError):
 
 class SSHUnknownError(SSHTerminalError):
     pass
+
+
+class SSHChannelClosedError(SSHTerminalError):
+    pass
+
+
+class SSHDecodeError(SSHTerminalError):
+    pass
+
+
+class SSHCommandTimeoutError(SSHTerminalError):
+    pass
+
+
+class SSHBufferOverflowError(SSHTerminalError):
+    pass
