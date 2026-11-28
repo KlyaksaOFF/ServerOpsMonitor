@@ -3,9 +3,9 @@ from os import getenv
 
 import uvicorn
 from dotenv import load_dotenv
-from api.exception_handlers import SSHTerminalError, ssh_terminal_exception_handler
 from fastapi import FastAPI
 
+from api.exception_handlers import SSHTerminalError, ssh_terminal_exception_handler
 from api.routes import admins, check_ip, check_url, login, servers, terminal
 from db.db import init_db
 
@@ -25,6 +25,7 @@ app.add_exception_handler(
     SSHTerminalError,
     ssh_terminal_exception_handler
 )
+
 
 async def main() -> None:
     await init_db()

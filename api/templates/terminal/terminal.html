@@ -33,7 +33,13 @@ input:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56,189,248,.15);
 .execute-btn:hover { background: #15803d; }
 button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
 .prompt { color: #38bdf8; }
-.error { color: #ef4444; }
+.error { color: #fca5a5; }
+.system { color: #94a3b8; }
+.success { color: #4ade80; }
+.status-pending { color: #fbbf24; font-weight: 700; font-size: 14px; }
+.error-panel { display: block; margin: 10px 0; padding: 12px 16px; border-left: 3px solid #ef4444; border-radius: 6px; background: #29151e; color: #fca5a5; }
+.error-title { display: block; font-weight: 700; color: #f87171; }
+.error-meta { display: block; color: #94a3b8; font-size: 12px; }
 @media (max-width: 900px) { .connect-grid { grid-template-columns: 1fr; } .terminal-form { flex-direction: column; } .execute-btn { height: 48px; } .header-top { align-items: flex-start; flex-direction: column; } }
 </style>
 </head>
@@ -42,23 +48,23 @@ button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
     <div class="header-card">
         <div class="header-top">
             <h1>Terminal</h1>
-            {% if auth %}<span class="status-connected">● Authorized</span>{% else %}<span class="status-disconnected">● Not Authorized</span>{% endif %}
+            {% if auth %}<span id="connection-status" class="status-connected">● Authorized</span>{% else %}<span id="connection-status" class="status-disconnected">● Not Authorized</span>{% endif %}
         </div>
         <p>Connect to a remote Linux server and execute commands.</p>
     </div>
-    <form method="post" action="/terminal">
+    <form method="post" action="/terminal" id="connect-form">
         <div class="connect-card">
             <div class="connect-grid">
                 <div class="form-group"><label for="ip">IP Address</label><input id="ip" name="ip" type="text" placeholder="192.168.1.10" required></div>
                 <div class="form-group"><label for="user">Username</label><input id="user" name="user" type="text" placeholder="root" required></div>
                 <div class="form-group"><label for="password">Password</label><input id="password" name="password" type="password" placeholder="••••••••" required></div>
             </div>
-            <button type="submit" class="connect-btn">Connect</button>
+            <button type="submit" class="connect-btn" id="connect-btn">Connect</button>
         </div>
     </form>
     <div class="terminal-card">
         <div class="terminal-header" id="terminal-header">{% if auth %}{{ user | default('root') }}@server:~#{% else %}disconnected@terminal:~#{% endif %}</div>
-        <div class="terminal-window" id="terminal-output">{% if auth %}{% if result %}{{ result }}{{ '\n' }}{% endif %}<span class="prompt" id="current-prompt">{{ user | default('root') }}@server:~#</span>{% else %}<span class="prompt">System:</span> Not authorized. Connect to server first.{% endif %}</div>
+        <div class="terminal-window" id="terminal-output" role="log" aria-live="polite">{% if auth %}{% if result %}{{ result }}{{ '\n' }}{% endif %}<span class="prompt" id="current-prompt">{{ user | default('root') }}@server:~#</span>{% else %}<span class="prompt">System:</span> Not authorized. Connect to server first.{% endif %}</div>
         <div class="terminal-input-container">
             <form method="post" action="/terminal/command" class="terminal-form" id="terminal-form">
                 <input id="terminal-command" class="terminal-input" type="text" name="command" placeholder="Enter command..." autocomplete="off" {% if not auth %}disabled{% endif %}>
@@ -77,6 +83,98 @@ button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
     let historyIndex = 0;
     let draft = '';
     let busy = false;
+    const connectForm = document.getElementById('connect-form');
+    const connectButton = document.getElementById('connect-btn');
+    const connectionStatus = document.getElementById('connection-status');
+    let authorized = connectionStatus.classList.contains('status-connected');
+
+    function setStatus(state) {
+        connectionStatus.className = `status-${state}`;
+        connectionStatus.textContent = {
+            connected: '● Authorized', disconnected: '● Not Authorized', pending: '● Connecting...'
+        }[state];
+    }
+
+    async function responseError(response) {
+        let data = {};
+        try { data = await response.json(); } catch (_) { /* Non-JSON error response */ }
+        const error = new Error(typeof data.detail === 'string' && response.status !== 500
+            ? data.detail : `Request failed (HTTP ${response.status})`);
+        error.code = typeof data.error === 'string' ? data.error : 'request_failed';
+        error.status = response.status;
+        return error;
+    }
+
+    function showError(error) {
+        const panel = document.createElement('div');
+        panel.className = 'error-panel';
+        const title = document.createElement('span');
+        title.className = 'error-title';
+        title.textContent = '[ERROR] ' + ({
+            ssh_auth_failed: 'SSH authentication failed',
+            ssh_connection_failed: 'Connection failed',
+            ssh_protocol_error: 'SSH protocol error',
+            ssh_timeout: 'SSH timeout',
+            ssh_network_unreachable: 'Network unavailable',
+            ssh_unknown_error: 'Internal SSH error'
+        }[error.code] || 'Request failed');
+        const detail = document.createElement('span');
+        detail.textContent = error.message;
+        const meta = document.createElement('span');
+        meta.className = 'error-meta';
+        meta.textContent = [error.status ? `HTTP ${error.status}` : '', error.code || ''].filter(Boolean).join(' · ');
+        panel.append(title, detail, meta);
+        terminal.appendChild(panel);
+        terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    connectForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (busy) return;
+        const data = new FormData(connectForm);
+        busy = true;
+        authorized = false;
+        connectButton.disabled = input.disabled = button.disabled = true;
+        connectButton.textContent = 'Connecting...';
+        setStatus('pending');
+        header.textContent = 'disconnected@terminal:~#';
+        terminal.replaceChildren();
+        append(`[SYSTEM] Connecting to ${data.get('ip')}...\n`, 'system');
+        try {
+            const response = await fetch(connectForm.action, {method: 'POST', body: data});
+            if (!response.ok) throw await responseError(response);
+            // Existing backend returns a rendered Jinja template on success.
+            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const remoteOutput = page.getElementById('terminal-output');
+            const remoteHeader = page.getElementById('terminal-header');
+            if (!remoteOutput || !remoteHeader || !page.querySelector('.status-connected')) {
+                throw new Error('Unexpected connection response.');
+            }
+            authorized = true;
+            setStatus('connected');
+            header.textContent = remoteHeader.textContent.trim();
+            append('[SUCCESS] SSH connection established.\n', 'success');
+            remoteOutput.querySelector('#current-prompt')?.remove();
+            const output = remoteOutput.textContent;
+            if (output) append(output + (output.endsWith('\n') ? '' : '\n'));
+            append(header.textContent, 'prompt').id = 'current-prompt';
+            history.length = 0;
+            historyIndex = 0;
+            draft = '';
+            input.value = '';
+        } catch (error) {
+            showError(error);
+            append('[SYSTEM] Connection attempt failed.\n', 'system');
+            setStatus('disconnected');
+        } finally {
+            connectForm.elements.password.value = '';
+            busy = false;
+            connectButton.disabled = false;
+            connectButton.textContent = 'Connect';
+            input.disabled = button.disabled = !authorized;
+            if (authorized) input.focus();
+        }
+    });
 
     // Add text safely, without interpreting remote output as HTML.
     function append(text, className = '') {
@@ -118,7 +216,7 @@ button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
         document.getElementById('current-prompt')?.remove();
         append(header.textContent.trim() + ' ', 'prompt');
         append(command + '\n');
-        let authorized = true;
+        connectButton.disabled = true;
         try {
             const response = await fetch(form.action, {
                 method: 'POST',
@@ -126,7 +224,11 @@ button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
                 headers: { 'Accept': 'application/json' }
             });
             if (response.status === 401 || response.status === 403) authorized = false;
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            if (!response.ok) {
+                const error = await responseError(response);
+                if (error.code.startsWith("ssh_") || response.status >= 500) authorized = false;
+                throw error;
+            }
             const data = await response.json();
             if (data.auth === false) {
                 authorized = false;
@@ -137,19 +239,21 @@ button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
             const output = data.result == null ? '' : String(data.result);
             if (output) append(output + (output.endsWith('\n') ? '' : '\n'));
         } catch (error) {
-            append(`Error: ${error.message}\n`, 'error');
+            authorized = false; // Session state is uncertain after a failed command.
+            showError(error);
         } finally {
             busy = false;
             input.disabled = !authorized;
             button.disabled = !authorized;
             button.textContent = 'Execute';
+            connectButton.disabled = false;
             if (authorized) {
                 append(header.textContent.trim(), 'prompt').id = 'current-prompt';
                 input.focus();
             } else {
                 header.textContent = 'disconnected@terminal:~#';
-                const status = document.querySelector('.status-connected');
-                if (status) { status.className = 'status-disconnected'; status.textContent = '● Not Authorized'; }
+                setStatus('disconnected');
+                append('[SYSTEM] Reconnect before executing another command.\n', 'system');
             }
         }
     });
