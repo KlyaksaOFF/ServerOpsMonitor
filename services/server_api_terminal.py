@@ -71,7 +71,7 @@ async def connect_ssh_to_server(ip, user, password):
 def send_remote_command_terminal(channel, command):
     try:
         channel.send(f"{command}; "
-                     f"echo {marker}"
+                     f"printf '\\n%s\\n' '{marker}'"
                      f"\n")
         print('метод send_remote_command_terminal выполнен.')
 
@@ -93,7 +93,9 @@ def send_remote_command_terminal(channel, command):
 
 def read_output(channel, total_timeout=60.0):
     deadline = time.monotonic() + total_timeout
+    print('устанавливаем deadline для read_output')
     original_timeout = channel.gettimeout()
+    print('запоминаем timeout для read_output')
     try:
         buffer = b""
         print("Buffer готов:", channel.recv_ready())
@@ -106,6 +108,8 @@ def read_output(channel, total_timeout=60.0):
             if not chunk:
                 raise SSHChannelClosedError("SSH-канал был закрыт до завершения команды")
             buffer += chunk
+            print(repr(chunk))
+            print(buffer.splitlines())
             print("Buffer накапливает данные в цикле, цикл метода read_output активен")
         print('Метка найдена, цикл метода read_output возвращает данные...')
         print(buffer.splitlines())
@@ -138,6 +142,7 @@ def read_output(channel, total_timeout=60.0):
 
     finally:
         channel.settimeout(original_timeout)
+        print('восстанавливаем первоначальный timeout')
 
 
 async def output(ip, user, password):

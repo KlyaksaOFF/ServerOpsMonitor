@@ -12,7 +12,8 @@ async_session = async_sessionmaker(engine, expire_on_commit=False)
 
 
 async def init_db():
+    print('начинаем выполнение функции init_db')
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    print('Table was successfully created!')
+    print('функция init_db выполнена')
 
