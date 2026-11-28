@@ -10,6 +10,7 @@ from exceptions.ssh import (
     SSHTimeoutError,
     SSHUnknownError,
     SSHCommandTimeoutError,
+    SSHDecodeError,
 )
 
 SSH_ERROR_MAPPING = {
@@ -20,6 +21,7 @@ SSH_ERROR_MAPPING = {
     SSHNetworkError: (status.HTTP_503_SERVICE_UNAVAILABLE, "ssh_network_unreachable"),
     SSHUnknownError: (status.HTTP_500_INTERNAL_SERVER_ERROR, "ssh_unknown_error"),
     SSHCommandTimeoutError: (status.HTTP_504_GATEWAY_TIMEOUT, "ssh_command_timeout"),
+    SSHDecodeError: (status.HTTP_502_BAD_GATEWAY, "ssh_decode_error"),
 }
 
 

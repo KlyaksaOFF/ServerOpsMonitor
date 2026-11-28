@@ -10,7 +10,8 @@ from exceptions.ssh import (
     SSHProtocolError,
     SSHTimeoutError,
     SSHUnknownError,
-    SSHCommandTimeoutError
+    SSHCommandTimeoutError,
+    SSHDecodeError
 )
 
 finished_command = ''
@@ -89,15 +90,40 @@ def send_remote_command_terminal(channel, command):
 
 
 def read_output(channel):
-    buffer = b""
-    print("Buffer готов:", channel.recv_ready())
-    while byte_marker not in buffer.splitlines():
-        buffer += channel.recv(4096)
-        print("Buffer накапливает данные в цикле, цикл метода read_output активен")
-    print('Метка найдена, цикл метода read_output возвращает данные...')
-    print(buffer.splitlines())
-    return buffer.decode()
+    try:
+        buffer = b""
+        print("Buffer готов:", channel.recv_ready())
+        while byte_marker not in buffer.splitlines():
+            buffer += channel.recv(4096)
+            print("Buffer накапливает данные в цикле, цикл метода read_output активен")
+        print('Метка найдена, цикл метода read_output возвращает данные...')
+        print(buffer.splitlines())
+        return buffer.decode()
 
+    except paramiko.SSHException as error:
+        raise SSHProtocolError(
+            'Ошибка протокола SSH'
+        ) from error
+
+    except TimeoutError as error:
+        raise SSHTimeoutError(
+            'Превышено время ожидания подключения'
+        ) from error
+
+    except OSError as error:
+        raise SSHNetworkError(
+            'Сетевая или системная ошибка'
+        ) from error
+
+    except UnicodeDecodeError as error:
+        raise SSHDecodeError(
+            'Сетевая или системная ошибка'
+        ) from error
+
+    except Exception as error:
+        raise SSHUnknownError(
+            f'Неизвестная ошибка: {error}'
+        ) from error
 
 async def output(ip, user, password):
     channel = await connect_ssh_to_server(ip, user, password)
