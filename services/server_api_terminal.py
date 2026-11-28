@@ -1,6 +1,6 @@
 import asyncio
 import re
-
+import time
 import paramiko
 
 from exceptions.ssh import (
@@ -90,11 +90,17 @@ def send_remote_command_terminal(channel, command):
         ) from error
 
 
-def read_output(channel):
+def read_output(channel, total_timeout=60.0):
+    deadline = time.monotonic() + total_timeout
+    original_timeout = channel.gettimeout()
     try:
         buffer = b""
         print("Buffer готов:", channel.recv_ready())
         while byte_marker not in buffer.splitlines():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise SSHCommandTimeoutError("Превышено время выполнения команды")
+            channel.settimeout(remaining)
             chunk = channel.recv(4096)
             if not chunk:
                 raise SSHChannelClosedError("SSH-канал был закрыт до завершения команды")
@@ -128,6 +134,9 @@ def read_output(channel):
         raise SSHUnknownError(
             f'Неизвестная ошибка: {error}'
         ) from error
+
+    finally:
+        channel.settimeout(original_timeout)
 
 
 async def output(ip, user, password):
