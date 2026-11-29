@@ -25,7 +25,7 @@ class Admins(Base):
     __tablename__ = 'admins'
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(BigInteger)
+    user_id: Mapped[int] = mapped_column(BigInteger, unique=True)
 
 
 class TerminalConnect(Base):
