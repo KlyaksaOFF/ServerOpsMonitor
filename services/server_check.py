@@ -7,6 +7,7 @@ from utils.utils_password__encryption import EncryptionPassword
 
 
 async def check_server(server):
+    print('Выполняется метод check_server')
     decrypted_password = EncryptionPassword().decode(server.password)
     runner_args = {
         'inventory': f"{server.ip}",
@@ -32,6 +33,7 @@ async def check_server(server):
 
 
 def take_data_check_server(runner):
+    print('Выполняется метод take_data_check_server')
     result_check = {"status": runner.status}
     for event in runner.events:
         if not event:
@@ -56,6 +58,7 @@ def take_data_check_server(runner):
 
 
 async def result_check_server(server):
+    print('Выполняется метод result_check_server')
     runner = await check_server(server)
     result_check = take_data_check_server(runner=runner)
     uptime = result_check.get('uptime')

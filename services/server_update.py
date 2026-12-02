@@ -6,6 +6,7 @@ from utils.utils_password__encryption import EncryptionPassword
 
 
 async def update_server(server):
+    print(f"Вызван метод update_server для {server.ip}")
     decrypted_password = EncryptionPassword().decode(server.password)
     runner_args = {
         'inventory': server.ip,
