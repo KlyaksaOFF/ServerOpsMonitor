@@ -6,7 +6,6 @@ from ansible_runner import run
 
 from utils.utils_password__encryption import EncryptionPassword
 
-
 logger = logging.getLogger(__name__)
 
 

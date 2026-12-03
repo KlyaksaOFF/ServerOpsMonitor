@@ -10,7 +10,6 @@ from texts.texts import (
 from utils.utils_password__encryption import EncryptionPassword
 from utils.utils_validate_ip import validate_result_ip_telegram
 
-
 logger = logging.getLogger(__name__)
 
 

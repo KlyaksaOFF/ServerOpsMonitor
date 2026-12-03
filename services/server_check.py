@@ -6,7 +6,6 @@ from ansible_runner import run
 from repositories.server_repository import added_check_in_table_server
 from utils.utils_password__encryption import EncryptionPassword
 
-
 logger = logging.getLogger(__name__)
 
 
