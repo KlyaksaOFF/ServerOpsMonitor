@@ -19,7 +19,7 @@ services:
   api:
     build: .
     image: serverops-bot:latest
-    command: make api-start
+    command: ["uv", "run", "python", "-m", "api.api_main"]
     restart: always
     ports:
       - "80:80"
