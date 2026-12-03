@@ -73,7 +73,7 @@ def send_remote_command_terminal(channel, command):
         channel.send(f"{command}; "
                      f"printf '\\n%s\\n' '{marker}'"
                      f"\n")
-        print('метод send_remote_command_terminal выполнен.')
+        print('функция send_remote_command_terminal выполнен.')
 
     except TimeoutError as error:
         raise SSHCommandTimeoutError(
@@ -110,8 +110,8 @@ def read_output(channel, total_timeout=60.0):
             buffer += chunk
             print(repr(chunk))
             print(buffer.splitlines())
-            print("Buffer накапливает данные в цикле, цикл метода read_output активен")
-        print('Метка найдена, цикл метода read_output возвращает данные...')
+            print("Buffer накапливает данные в цикле, цикл функции read_output активен")
+        print('Метка найдена, цикл функции read_output возвращает данные...')
         print(buffer.splitlines())
         return buffer.decode()
 
@@ -148,7 +148,7 @@ def read_output(channel, total_timeout=60.0):
 async def output(ip, user, password):
     channel = await connect_ssh_to_server(ip, user, password)
     output = await asyncio.to_thread(read_output, channel)
-    print("метод output завершён")
+    print("функция output завершён")
     return output
 
 
