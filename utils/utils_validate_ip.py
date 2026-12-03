@@ -26,12 +26,13 @@ class ValidateIP:
         return result_validate_ip
 
 
-async def validate_result_ip_telegram(server_ip, user_id, state: FSMContext):
+async def validate_result_ip_telegram(server_ip, username, user_id, state: FSMContext):
     from repositories.server_repository import check_user_have_server_ip
 
     server = await check_user_have_server_ip(
         user_id=user_id,
-        server_ip=server_ip
+        server_ip=server_ip,
+        username=username,
     )
 
     if not server:

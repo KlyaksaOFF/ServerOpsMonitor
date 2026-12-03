@@ -13,6 +13,7 @@ from services.server_update import (
 )
 from texts.texts import (
     ENTER_IP,
+    ENTER_USERNAME,
     NOT_SERVER,
     SERVER_CREATED,
 )
@@ -29,6 +30,16 @@ async def start(message: types.Message):
 
 @router.message(F.text.lower() == 'add server')
 async def add_server_start(message: types.Message, state: FSMContext):
+    await message.answer(ENTER_USERNAME)
+    await state.set_state(AddServer.waiting_for_username)
+
+
+@router.message(AddServer.waiting_for_username)
+async def process_username(message: types.Message, state: FSMContext):
+    username = message.text.strip()
+    user_id = message.from_user.id
+    response = ResponseBotServers(username=username, user_id=user_id)
+    await response.process_username(message=message, state=state)
     await message.answer(ENTER_IP)
     await state.set_state(AddServer.waiting_for_ip)
 
@@ -47,6 +58,7 @@ async def process_password(message: types.Message, state: FSMContext):
     data = await state.get_data()
     response = ResponseBotServers(
         ip=data.get('ip'),
+        username=data.get('username'),
         user_id=message.from_user.id,
         password=message.text)
 

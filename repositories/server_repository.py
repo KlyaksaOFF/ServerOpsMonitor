@@ -36,14 +36,15 @@ async def get_server_by_id(server_id):
         print(f'При выполнении функции get_server_by_id возникла ошибка... {err}')
 
 
-async def create_server(ip, password, user_id):
+async def create_server(ip, username, password, user_id):
     print('Идёт выполнение функции create_server')
     try:
         async with async_session() as session:
             server = ServerList(
-                password=password,
                 user_id=user_id,
+                username=username,
                 ip=ip,
+                password=password,
             )
 
             session.add(server)
@@ -54,13 +55,13 @@ async def create_server(ip, password, user_id):
         print(f'При выполнении функции create_server возникла ошибка... {err}')
 
 
-async def check_user_have_server_ip(server_ip, user_id):
+async def check_user_have_server_ip(server_ip, username, user_id):
     print('Идёт выполнение функции check_user_have_server_ip')
     try:
         async with async_session() as session:
             filter_result = await session.execute(
                 select(ServerList).filter_by(
-                    ip=server_ip, user_id=user_id
+                    ip=server_ip, username=username, user_id=user_id
                 )
             )
 

@@ -14,8 +14,8 @@ class RequestToRepository:
         return await get_server_by_id(server_id=server_id)
 
     @staticmethod
-    async def create_server(ip, password, user_id: int):
-        return await create_server(user_id=user_id, ip=ip, password=password)
+    async def create_server(ip, password, username, user_id: int):
+        return await create_server(user_id=user_id, ip=ip, username=username, password=password)
 
     @staticmethod
     async def process_function_autocheck(server_id: int):

@@ -17,19 +17,22 @@ class ResponseBotServers(RequestToRepository):
                  server_id=None,
                  password=None,
                  ip=None,
+                 username=None,
                  current_user_id=None):
-
         self.user_id = user_id
         self.server_id = server_id
         self.password = password
         self.ip = ip
+        self.username = username
         self.current_user_id = current_user_id
 
     async def process_password(self):
         encrypted_password = EncryptionPassword().encode(self.password)
+        print(self.username)
         await self.create_server(
             ip=self.ip,
             user_id=self.user_id,
+            username=self.username,
             password=encrypted_password)
 
         logging.info('Server created')
@@ -51,6 +54,7 @@ class ResponseBotServers(RequestToRepository):
             result_validate_server = await validate_result_ip_telegram(
                 server_ip=self.ip,
                 user_id=self.user_id,
+                username=self.username,
                 state=state
             )
             if result_validate_server == "valid_ip":
@@ -61,3 +65,11 @@ class ResponseBotServers(RequestToRepository):
                 return await message.answer(SERVER_IN_YOUR_LIST)
         except AttributeError:
             return await message.answer(ERROR_FORMAT_IP)
+
+    async def process_username(self, state, message=None):
+        try:
+            if self.username:
+                await state.update_data(username=self.username)
+                print(self.username)
+        except Exception as err:
+            return await message.answer(f'Error: {err}')
