@@ -1,11 +1,15 @@
+import logging
+
 from sqlalchemy import distinct, func, select, update
 
 from db.db import async_session
 from db.models import ServerList
 
+logger = logging.getLogger(__name__)
+
 
 async def list_user_connected_servers(user_id):
-    print('Идёт выполнение функции list_user_connected_servers')
+    logger.debug('Идёт выполнение функции list_user_connected_servers')
     try:
         async with async_session() as session:
             filter_result = await session.execute(
@@ -14,14 +18,14 @@ async def list_user_connected_servers(user_id):
 
             servers = filter_result.scalars().all()
 
-        print('Функция list_user_connected_servers выполнена')
+        logger.debug('Функция list_user_connected_servers выполнена')
         return servers
-    except Exception as err:
-        print(f'При выполнении функции list_user_connected_servers возникла ошибка... {err}')
+    except Exception:
+        logger.exception('При выполнении функции list_user_connected_servers возникла ошибка')
 
 
 async def get_server_by_id(server_id):
-    print('Идёт выполнение функции get_server_by_id')
+    logger.debug('Идёт выполнение функции get_server_by_id')
     try:
         async with async_session() as session:
             filter_result = await session.execute(
@@ -30,14 +34,14 @@ async def get_server_by_id(server_id):
 
             server = filter_result.scalar_one_or_none()
 
-        print('Функция get_server_by_id выполнена')
+        logger.debug('Функция get_server_by_id выполнена')
         return server
-    except Exception as err:
-        print(f'При выполнении функции get_server_by_id возникла ошибка... {err}')
+    except Exception:
+        logger.exception('При выполнении функции get_server_by_id возникла ошибка')
 
 
 async def create_server(ip, username, password, user_id):
-    print('Идёт выполнение функции create_server')
+    logger.debug('Идёт выполнение функции create_server')
     try:
         async with async_session() as session:
             server = ServerList(
@@ -50,13 +54,13 @@ async def create_server(ip, username, password, user_id):
             session.add(server)
             await session.commit()
 
-        print('Функция create_server выполнена')
-    except Exception as err:
-        print(f'При выполнении функции create_server возникла ошибка... {err}')
+        logger.debug('Функция create_server выполнена')
+    except Exception:
+        logger.exception('При выполнении функции create_server возникла ошибка')
 
 
 async def check_user_have_server_ip(server_ip, username, user_id):
-    print('Идёт выполнение функции check_user_have_server_ip')
+    logger.debug('Идёт выполнение функции check_user_have_server_ip')
     try:
         async with async_session() as session:
             filter_result = await session.execute(
@@ -67,14 +71,14 @@ async def check_user_have_server_ip(server_ip, username, user_id):
 
             server = filter_result.scalar_one_or_none()
 
-        print('Функция check_user_have_server_ip выполнена')
+        logger.debug('Функция check_user_have_server_ip выполнена')
         return server
-    except Exception as err:
-        print(f'При выполнении функции check_user_have_server_ip возникла ошибка... {err}')
+    except Exception:
+        logger.exception('При выполнении функции check_user_have_server_ip возникла ошибка')
 
 
 async def added_check_in_table_server(server, ping, uptime, msg):
-    print('Идёт выполнение функции added_check_in_table_server')
+    logger.debug('Идёт выполнение функции added_check_in_table_server')
     try:
         async with async_session() as session:
             await session.execute(
@@ -84,13 +88,13 @@ async def added_check_in_table_server(server, ping, uptime, msg):
 
             await session.commit()
 
-        print('Функция added_check_in_table_server выполнена')
-    except Exception as err:
-        print(f'При выполнении функции added_check_in_table_server возникла ошибка... {err}')
+        logger.debug('Функция added_check_in_table_server выполнена')
+    except Exception:
+        logger.exception('При выполнении функции added_check_in_table_server возникла ошибка')
 
 
 async def remove_server_by_server_id(server_id):
-    print('Идёт выполнение функции remove_server_by_server_id')
+    logger.debug('Идёт выполнение функции remove_server_by_server_id')
     try:
         server = await get_server_by_id(server_id)
 
@@ -98,13 +102,13 @@ async def remove_server_by_server_id(server_id):
             await session.delete(server)
             await session.commit()
 
-        print('Функция remove_server_by_server_id выполнена')
-    except Exception as err:
-        print(f'При выполнении функции remove_server_by_server_id возникла ошибка... {err}')
+        logger.debug('Функция remove_server_by_server_id выполнена')
+    except Exception:
+        logger.exception('При выполнении функции remove_server_by_server_id возникла ошибка')
 
 
 async def get_all_servers_autocheck():
-    print('Идёт выполнение функции get_all_servers_autocheck')
+    logger.debug('Идёт выполнение функции get_all_servers_autocheck')
     try:
         async with async_session() as session:
             result = await session.execute(
@@ -113,14 +117,14 @@ async def get_all_servers_autocheck():
 
             servers = result.scalars().all()
 
-        print('Функция get_all_servers_autocheck выполнена')
+        logger.debug('Функция get_all_servers_autocheck выполнена')
         return servers
-    except Exception as err:
-        print(f'При выполнении функции get_all_servers_autocheck возникла ошибка... {err}')
+    except Exception:
+        logger.exception('При выполнении функции get_all_servers_autocheck возникла ошибка')
 
 
 async def process_function_autocheck(server_id):
-    print('Идёт выполнение функции process_function_autocheck')
+    logger.debug('Идёт выполнение функции process_function_autocheck')
     try:
         async with async_session() as session:
             filter_process = await session.execute(
@@ -137,13 +141,13 @@ async def process_function_autocheck(server_id):
                     server.autocheck = True
                     await session.commit()
 
-        print('Функция process_function_autocheck выполнена')
-    except Exception as err:
-        print(f'При выполнении функции process_function_autocheck возникла ошибка... {err}')
+        logger.debug('Функция process_function_autocheck выполнена')
+    except Exception:
+        logger.exception('При выполнении функции process_function_autocheck возникла ошибка')
 
 
 async def state_autocheck_server(server_id):
-    print('Идёт выполнение функции state_autocheck_server')
+    logger.debug('Идёт выполнение функции state_autocheck_server')
     try:
         async with async_session() as session:
             filter_process = await session.execute(
@@ -154,14 +158,14 @@ async def state_autocheck_server(server_id):
 
             server = filter_process.scalar_one_or_none()
 
-        print('Функция state_autocheck_server выполнена')
+        logger.debug('Функция state_autocheck_server выполнена')
         return '❌Now AutoCheck off❌' if server else '✅Now AutoCheck on✅'
-    except Exception as err:
-        print(f'При выполнении функции state_autocheck_server возникла ошибка... {err}')
+    except Exception:
+        logger.exception('При выполнении функции state_autocheck_server возникла ошибка')
 
 
 async def count_unique_users():
-    print('Идёт выполнение функции count_unique_users')
+    logger.debug('Идёт выполнение функции count_unique_users')
     try:
         async with async_session() as session:
             filter_process = await session.execute(
@@ -170,14 +174,14 @@ async def count_unique_users():
 
             unique_users = filter_process.scalar()
 
-        print('Функция count_unique_users выполнена')
+        logger.debug('Функция count_unique_users выполнена')
         return unique_users
-    except Exception as err:
-        print(f'При выполнении функции count_unique_users возникла ошибка... {err}')
+    except Exception:
+        logger.exception('При выполнении функции count_unique_users возникла ошибка')
 
 
 async def count_unique_servers():
-    print('Идёт выполнение функции count_unique_servers')
+    logger.debug('Идёт выполнение функции count_unique_servers')
     try:
         async with async_session() as session:
             filter_process = await session.execute(
@@ -186,14 +190,14 @@ async def count_unique_servers():
 
             unique_servers = filter_process.scalar()
 
-        print('Функция count_unique_servers выполнена')
+        logger.debug('Функция count_unique_servers выполнена')
         return unique_servers
-    except Exception as err:
-        print(f'При выполнении функции count_unique_servers возникла ошибка... {err}')
+    except Exception:
+        logger.exception('При выполнении функции count_unique_servers возникла ошибка')
 
 
 async def all_users_id():
-    print('Идёт выполнение функции all_users_id')
+    logger.debug('Идёт выполнение функции all_users_id')
     try:
         async with async_session() as session:
             filter_process = await session.execute(
@@ -202,14 +206,14 @@ async def all_users_id():
 
             users_ids = filter_process.scalars().all()
 
-        print('Функция all_users_id выполнена')
+        logger.debug('Функция all_users_id выполнена')
         return users_ids
-    except Exception as err:
-        print(f'При выполнении функции all_users_id возникла ошибка... {err}')
+    except Exception:
+        logger.exception('При выполнении функции all_users_id возникла ошибка')
 
 
 async def all_servers_ip():
-    print('Идёт выполнение функции all_servers_ip')
+    logger.debug('Идёт выполнение функции all_servers_ip')
     try:
         async with async_session() as session:
             filter_process = await session.execute(
@@ -218,14 +222,14 @@ async def all_servers_ip():
 
             servers_ip = filter_process.scalars().all()
 
-        print('Функция all_servers_ip выполнена')
+        logger.debug('Функция all_servers_ip выполнена')
         return servers_ip
-    except Exception as err:
-        print(f'При выполнении функции all_servers_ip возникла ошибка... {err}')
+    except Exception:
+        logger.exception('При выполнении функции all_servers_ip возникла ошибка')
 
 
 async def remove_all_where_ip(server_ip):
-    print('Идёт выполнение функции remove_all_where_ip')
+    logger.debug('Идёт выполнение функции remove_all_where_ip')
     try:
         async with async_session() as session:
             result = await session.execute(
@@ -240,6 +244,6 @@ async def remove_all_where_ip(server_ip):
 
                 await session.commit()
 
-        print('Функция remove_all_where_ip выполнена')
-    except Exception as err:
-        print(f'При выполнении функции remove_all_where_ip возникла ошибка... {err}')
+        logger.debug('Функция remove_all_where_ip выполнена')
+    except Exception:
+        logger.exception('При выполнении функции remove_all_where_ip возникла ошибка')

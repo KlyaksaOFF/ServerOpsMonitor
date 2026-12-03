@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import re
 import time
 
@@ -15,6 +16,9 @@ from exceptions.ssh import (
     SSHTimeoutError,
     SSHUnknownError,
 )
+
+logger = logging.getLogger(__name__)
+
 
 finished_command = ''
 marker = '__COMMAND_END_aHR0cHM6Ly9naXRodWIuY29tL0tseWFrc2FPRkYvU2VydmVyT3BzTW9uaXRvcg=='
@@ -73,7 +77,7 @@ def send_remote_command_terminal(channel, command):
         channel.send(f"{command}; "
                      f"printf '\\n%s\\n' '{marker}'"
                      f"\n")
-        print('функция send_remote_command_terminal выполнен.')
+        logger.debug('функция send_remote_command_terminal выполнен.')
 
     except TimeoutError as error:
         raise SSHCommandTimeoutError(
@@ -93,12 +97,12 @@ def send_remote_command_terminal(channel, command):
 
 def read_output(channel, total_timeout=60.0):
     deadline = time.monotonic() + total_timeout
-    print('устанавливаем deadline для read_output')
+    logger.debug('устанавливаем deadline для read_output')
     original_timeout = channel.gettimeout()
-    print('запоминаем timeout для read_output')
+    logger.debug('запоминаем timeout для read_output')
     try:
         buffer = b""
-        print("Buffer готов:", channel.recv_ready())
+        logger.debug("Буфер готов: %s", channel.recv_ready())
         while byte_marker not in buffer.splitlines():
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -108,11 +112,11 @@ def read_output(channel, total_timeout=60.0):
             if not chunk:
                 raise SSHChannelClosedError("SSH-канал был закрыт до завершения команды")
             buffer += chunk
-            print(repr(chunk))
-            print(buffer.splitlines())
-            print("Buffer накапливает данные в цикле, цикл функции read_output активен")
-        print('Метка найдена, цикл функции read_output возвращает данные...')
-        print(buffer.splitlines())
+            logger.debug("%r", chunk)
+            logger.debug("%s", buffer.splitlines())
+            logger.debug("Buffer накапливает данные в цикле, цикл функции read_output активен")
+        logger.debug('Метка найдена, цикл функции read_output возвращает данные...')
+        logger.debug("%s", buffer.splitlines())
         return buffer.decode()
 
     except paramiko.SSHException as error:
@@ -142,13 +146,13 @@ def read_output(channel, total_timeout=60.0):
 
     finally:
         channel.settimeout(original_timeout)
-        print('восстанавливаем первоначальный timeout')
+        logger.debug('восстанавливаем первоначальный timeout')
 
 
 async def output(ip, user, password):
     channel = await connect_ssh_to_server(ip, user, password)
     output = await asyncio.to_thread(read_output, channel)
-    print("функция output завершён")
+    logger.debug("функция output завершён")
     return output
 
 

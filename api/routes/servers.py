@@ -1,3 +1,5 @@
+import logging
+
 from typing import Annotated
 
 from fastapi import APIRouter, Form, Request
@@ -5,6 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from utils.utils_servers_api import ResponseApiServers
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -51,11 +54,11 @@ async def post_add_server(
     ):
     try:
         user_id = int(request.cookies.get("user_id"))
-        print(f'Username: {username}, IP: {ip}, User ID: {user_id}')
+        logger.debug('Username: %s, IP: %s, User ID: %s', username, ip, user_id)
         response = ResponseApiServers(user_id=user_id, username=username, password=password, ip=ip)
         return await response.post_add_server()
-    except Exception as e:
-        print(f'Ошибка post_add_server: {e}')
+    except Exception:
+        logger.exception('Ошибка post_add_server')
         raise
 
 

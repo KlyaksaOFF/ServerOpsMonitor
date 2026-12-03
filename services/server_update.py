@@ -1,9 +1,13 @@
 import asyncio
+import logging
 
 import paramiko
 from ansible_runner import run
 
 from utils.utils_password__encryption import EncryptionPassword
+
+
+logger = logging.getLogger(__name__)
 
 
 async def detect_sudo_path(server, decrypted_password):
@@ -42,7 +46,7 @@ async def detect_sudo_path(server, decrypted_password):
 
 
 async def update_server(server):
-    print(f"Выполняется функция update_server для {server.ip}")
+    logger.debug("Выполняется функция update_server для %s", server.ip)
     decrypted_password = EncryptionPassword().decode(server.password)
     is_root = server.username == 'root'
 
@@ -84,7 +88,7 @@ async def update_server(server):
 
 
 async def result_update_server(server):
-    print('Выполняется функция result_update_server')
+    logger.debug('Выполняется функция result_update_server')
     runner = await update_server(server)
 
     code = runner.rc

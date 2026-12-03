@@ -11,6 +11,9 @@ from utils.utils_password__encryption import EncryptionPassword
 from utils.utils_validate_ip import validate_result_ip_telegram
 
 
+logger = logging.getLogger(__name__)
+
+
 class ResponseBotServers(RequestToRepository):
     def __init__(self,
                  user_id=None,
@@ -28,14 +31,14 @@ class ResponseBotServers(RequestToRepository):
 
     async def process_password(self):
         encrypted_password = EncryptionPassword().encode(self.password)
-        print(self.username)
+        logger.debug("Имя пользователя SSH: %s", self.username)
         await self.create_server(
             ip=self.ip,
             user_id=self.user_id,
             username=self.username,
             password=encrypted_password)
 
-        logging.info('Server created')
+        logger.info('Server created')
 
     async def get_server(self):
         return await self.get_server_by_id(self.server_id)
@@ -70,6 +73,6 @@ class ResponseBotServers(RequestToRepository):
         try:
             if self.username:
                 await state.update_data(username=self.username)
-                print(self.username)
+                logger.debug("Имя пользователя SSH: %s", self.username)
         except Exception as err:
             return await message.answer(f'Error: {err}')

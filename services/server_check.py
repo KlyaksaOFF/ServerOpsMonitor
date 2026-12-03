@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 from ansible_runner import run
 
@@ -6,8 +7,11 @@ from repositories.server_repository import added_check_in_table_server
 from utils.utils_password__encryption import EncryptionPassword
 
 
+logger = logging.getLogger(__name__)
+
+
 async def check_server(server):
-    print('Выполняется функция check_server')
+    logger.debug('Выполняется функция check_server')
     decrypted_password = EncryptionPassword().decode(server.password)
     runner_args = {
         'inventory': server.ip,
@@ -33,7 +37,7 @@ async def check_server(server):
 
 
 def take_data_check_server(runner):
-    print('Выполняется функция take_data_check_server')
+    logger.debug('Выполняется функция take_data_check_server')
     result_check = {"status": runner.status}
     for event in runner.events:
         if not event:
@@ -58,7 +62,7 @@ def take_data_check_server(runner):
 
 
 async def result_check_server(server):
-    print('Выполняется функция result_check_server')
+    logger.debug('Выполняется функция result_check_server')
     runner = await check_server(server)
     result_check = take_data_check_server(runner=runner)
     uptime = result_check.get('uptime')

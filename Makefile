@@ -32,4 +32,4 @@ test-bot:
 	uv run pytest bot
 
 make key:
-	python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+	python -c "import logging, sys; from cryptography.fernet import Fernet; logging.basicConfig(level=logging.INFO, stream=sys.stdout, format='%(message)s'); logging.getLogger('key').info(Fernet.generate_key().decode())"

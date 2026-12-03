@@ -1,4 +1,6 @@
 import asyncio
+from copy import deepcopy
+from logging.config import dictConfig
 from os import getenv
 
 import uvicorn
@@ -27,12 +29,19 @@ app.add_exception_handler(
 )
 
 
-async def main() -> None:
-    await init_db()
-    uvicorn.run("api.api_main:app",
-                      host=host,
-                      port=port, reload=True)
+def main() -> None:
+    log_config = deepcopy(uvicorn.config.LOGGING_CONFIG)
+    log_config["root"] = {"handlers": ["default"], "level": "DEBUG"}
+    dictConfig(log_config)
+    asyncio.run(init_db())
+    uvicorn.run(
+        "api.api_main:app",
+        host=host,
+        port=port,
+        reload=True,
+        log_config=log_config,
+    )
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
