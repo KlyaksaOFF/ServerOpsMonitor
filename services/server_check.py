@@ -10,9 +10,9 @@ async def check_server(server):
     print('Выполняется функция check_server')
     decrypted_password = EncryptionPassword().decode(server.password)
     runner_args = {
-        'inventory': f"{server.ip}",
+        'inventory': server.ip,
         'passwords': {'password': decrypted_password},
-        'extravars': {'ansible_user': 'root',
+        'extravars': {'ansible_user': server.username,
                    'ansible_ssh_pass': decrypted_password,
                    'ansible_ssh_extra_args':
                        '-o PubkeyAuthentication=no '

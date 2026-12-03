@@ -7,10 +7,10 @@ class Base(DeclarativeBase):
 
 
 class ServerList(Base):
-    __tablename__ = 'server_lists'
+    __tablename__ = 'server_list'
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    username: Mapped[str] = mapped_column(String(45))
+    username: Mapped[str] = mapped_column(String(45), default='root')
     ip: Mapped[str] = mapped_column(String(45))
     password: Mapped[str] = mapped_column(String())
     user_id: Mapped[int] = mapped_column(BigInteger)
