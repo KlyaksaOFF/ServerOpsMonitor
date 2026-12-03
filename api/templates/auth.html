@@ -72,8 +72,6 @@
 
 <script type="text/javascript">
     function onTelegramAuth(user) {
-        console.log("Данные от TG:", user);
-
         fetch('/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

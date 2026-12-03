@@ -1,4 +1,3 @@
-import asyncio
 from os import getenv
 
 from dotenv import load_dotenv
@@ -43,11 +42,11 @@ class ResponseApiServers(RequestToRepository):
             context={'telegram_bot_login': telegram_bot_login})
 
     @staticmethod
-    async def login(response: Response, user):
+    async def login(response: Response, user, *, secure: bool):
         result_verify = await verify_telegram_data(user)
         if result_verify:
             user_id = user.get('id')
-            await add_cookie_user_login(user_id=user_id, response=response)
+            await add_cookie_user_login(user_id=user_id, response=response, secure=secure)
             return {'status': 'ok', "user": user.get('first_name')}
         response.status_code = 401
         return {'status': 'Error', 'message': 'Invalid data'}
@@ -87,22 +86,17 @@ class ResponseApiServers(RequestToRepository):
             ip=self.ip)
         return await response.validate_and_create_server()
 
-    async def check_server(self):
-        server = await self.get_server(server_id=self.server_id)
-        if server:
-            task = asyncio.create_task(result_check_server(server=server))
-            await task
-            return RedirectResponse(
-                url=f'/servers/{self.user_id}/{self.server_id}',
-                status_code=303)
-        return {'status': 'Error', 'message': 'Invalid data'}
+    async def check_server(self, server):
+        await result_check_server(server=server)
+        return RedirectResponse(
+            url=f'/servers/{self.user_id}/{self.server_id}', status_code=303
+        )
 
     async def remove_server(self):
         await self.remove_server_by_server_id(self.server_id)
         return RedirectResponse(url='/servers', status_code=303)
 
-    async def info_server(self, request: Request):
-        server = await self.get_server(self.server_id)
+    async def info_server(self, request: Request, server):
         return templates_servers.TemplateResponse(
         name='info_server.html',
         request=request,

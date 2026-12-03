@@ -1,4 +1,5 @@
 import asyncio
+from contextlib import asynccontextmanager
 from copy import deepcopy
 from logging.config import dictConfig
 from os import getenv
@@ -11,7 +12,16 @@ from api.exception_handlers import SSHTerminalError, ssh_terminal_exception_hand
 from api.routes import admins, check_ip, check_url, login, servers, terminal
 from db.db import init_db
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        yield
+    finally:
+        terminal.close_all_sessions()
+
+
+app = FastAPI(lifespan=lifespan)
 load_dotenv()
 host = getenv("HOST")
 port = int(getenv("PORT"))

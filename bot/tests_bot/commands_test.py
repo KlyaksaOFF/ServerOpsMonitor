@@ -56,6 +56,10 @@ async def test_add_server(telegram_client):
         await conv.send_message('Add server')
         response = await conv.get_response()
         assert response is not None
+        assert response.text == "Enter the server SSH USERNAME"
+
+        await conv.send_message("test-user")
+        response = await conv.get_response()
         assert response.text == "Enter the server IP"
 
         await conv.send_message('192.168.1.1')

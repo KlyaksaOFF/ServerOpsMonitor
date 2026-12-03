@@ -40,7 +40,9 @@ class ResponseBotServers(RequestToRepository):
         logger.info('Server created')
 
     async def get_server(self):
-        return await self.get_server_by_id(self.server_id)
+        server = await self.get_server_by_id(self.server_id)
+        if server is not None and server.user_id == self.user_id:
+            return server
 
     async def remove_server(self):
         return await self.remove_server_by_server_id(self.server_id)

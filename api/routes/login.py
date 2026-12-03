@@ -1,64 +1,86 @@
 import hashlib
 import hmac
+import time
 from os import getenv
+from typing import Annotated
 
 from dotenv import load_dotenv
-from fastapi import APIRouter, Response
-from fastapi_users.authentication import (
-    AuthenticationBackend,
-    CookieTransport,
-    JWTStrategy,
-)
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+
+from repositories.admins import check_admin_user_id
 
 load_dotenv()
-TOKEN = (getenv("BOT_TOKEN"))
-SECRET = "SECRET_KEY_HERE"
-BOT_TOKEN = TOKEN
+BOT_TOKEN = getenv("BOT_TOKEN")
+SESSION_COOKIE = "serverops_session"
+SESSION_LIFETIME = 3600
 router = APIRouter()
-cookie_transport = CookieTransport(cookie_name="fastapiusersauth",
-                                   cookie_max_age=3600)
 
 
-async def get_jwt_strategy() -> JWTStrategy:
-    return JWTStrategy(secret=SECRET, lifetime_seconds=3600)
+def sign_session(payload: str) -> str:
+    return hmac.digest(BOT_TOKEN.encode(), b"serverops-session:" + payload.encode(), "sha256").hex()
 
 
-auth_backend = AuthenticationBackend(
-    name="jwt-cookie",
-    transport=cookie_transport,
-    get_strategy=get_jwt_strategy,
-)
-
-
-async def add_cookie_user_login(user_id: int, response: Response):
+async def add_cookie_user_login(user_id: int, response: Response, *, secure: bool):
+    payload = f"{user_id}.{int(time.time()) + SESSION_LIFETIME}"
     response.set_cookie(
-        key="user_id",
-        value=str(user_id),
+        key=SESSION_COOKIE,
+        value=f"{payload}.{sign_session(payload)}",
         httponly=True,
-        max_age=3600
+        secure=secure,
+        samesite="lax",
+        max_age=SESSION_LIFETIME,
     )
-    return {"status": "ok", "message": "Logged in"}
+
+
+async def require_user(request: Request) -> int:
+    try:
+        user, expiry, signature = request.cookies.get(SESSION_COOKIE, "").split(".")
+        user_id, expires_at = int(user), int(expiry)
+        if (
+            BOT_TOKEN
+            and user_id > 0
+            and expires_at > time.time()
+            and hmac.compare_digest(sign_session(f"{user}.{expiry}").encode(), signature.encode())
+        ):
+            return user_id
+    except ValueError:
+        pass
+    raise HTTPException(status_code=401, detail="Sign in with Telegram")
+
+
+CurrentUser = Annotated[int, Depends(require_user)]
+
+
+async def require_admin(user_id: CurrentUser) -> int:
+    if not await check_admin_user_id(user_id):
+        raise HTTPException(status_code=403, detail="Administrator access required")
+    return user_id
 
 
 async def verify_telegram_data(user_data: dict):
     received_hash = user_data.get('hash')
-
-    if not received_hash:
+    user_id = user_data.get('id')
+    if (
+        not BOT_TOKEN
+        or not isinstance(received_hash, str)
+        or type(user_id) is not int
+        or user_id <= 0
+    ):
         return False
 
-    auth_data = []
+    try:
+        age = time.time() - int(user_data.get('auth_date'))
+    except (TypeError, ValueError):
+        return False
+    if not 0 <= age < SESSION_LIFETIME:
+        return False
 
-    for key, value in sorted(user_data.items()):
-        if key != 'hash':
-            auth_data.append(f"{key}={value}")
+    if any("\n" in str(value) or "\n" in key or "=" in key for key, value in user_data.items()):
+        return False
 
-    data_check_string = "\n".join(auth_data)
-
+    data_check_string = "\n".join(
+        f"{key}={value}" for key, value in sorted(user_data.items()) if key != 'hash'
+    )
     secret_key = hashlib.sha256(BOT_TOKEN.encode()).digest()
-
-    expected_hash = hmac.new(
-        secret_key,
-        data_check_string.encode(),
-        hashlib.sha256
-    ).hexdigest()
-    return hmac.compare_digest(expected_hash, received_hash)
+    expected_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected_hash.encode(), received_hash.encode())

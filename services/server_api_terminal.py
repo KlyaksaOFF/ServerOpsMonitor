@@ -20,18 +20,23 @@ from exceptions.ssh import (
 logger = logging.getLogger(__name__)
 
 
-finished_command = ''
 marker = '__COMMAND_END_aHR0cHM6Ly9naXRodWIuY29tL0tseWFrc2FPRkYvU2VydmVyT3BzTW9uaXRvcg=='
 byte_marker = b'__COMMAND_END_aHR0cHM6Ly9naXRodWIuY29tL0tseWFrc2FPRkYvU2VydmVyT3BzTW9uaXRvcg=='
 
 
 def connect_terminal(ip, user, password):
+    ssh = paramiko.SSHClient()
+    connected = False
     try:
-        ssh = paramiko.SSHClient()
         ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-        ssh.connect(hostname=ip, username=user, password=password)
+        ssh.connect(
+            hostname=ip, username=user, password=password,
+            timeout=10, banner_timeout=10, auth_timeout=10, channel_timeout=10,
+        )
         channel = ssh.invoke_shell()
-        return channel
+        channel.settimeout(10)
+        connected = True
+        return ssh, channel
     except paramiko.AuthenticationException as error:
         raise SSHAuthenticationError(
             'Ошибка авторизации: Неверный логин или пароль'
@@ -61,20 +66,29 @@ def connect_terminal(ip, user, password):
         raise SSHUnknownError(
             f'Неизвестная ошибка: {error}'
         ) from error
+    finally:
+        if not connected:
+            ssh.close()
 
 
 async def connect_ssh_to_server(ip, user, password):
-    channel = await asyncio.to_thread(
-        connect_terminal,
-        ip,
-        user,
-        password)
-    return channel
+    connection = asyncio.create_task(asyncio.to_thread(connect_terminal, ip, user, password))
+    try:
+        return await asyncio.shield(connection)
+    except asyncio.CancelledError:
+        connection.add_done_callback(close_cancelled_connection)
+        raise
+
+
+def close_cancelled_connection(connection):
+    if not connection.cancelled() and connection.exception() is None:
+        client, _ = connection.result()
+        client.close()
 
 
 def send_remote_command_terminal(channel, command):
     try:
-        channel.send(f"{command}; "
+        channel.sendall(f"{command}; "
                      f"printf '\\n%s\\n' '{marker}'"
                      f"\n")
         logger.debug('функция send_remote_command_terminal выполнен.')
@@ -112,11 +126,8 @@ def read_output(channel, total_timeout=60.0):
             if not chunk:
                 raise SSHChannelClosedError("SSH-канал был закрыт до завершения команды")
             buffer += chunk
-            logger.debug("%r", chunk)
-            logger.debug("%s", buffer.splitlines())
             logger.debug("Buffer накапливает данные в цикле, цикл функции read_output активен")
         logger.debug('Метка найдена, цикл функции read_output возвращает данные...')
-        logger.debug("%s", buffer.splitlines())
         return buffer.decode()
 
     except paramiko.SSHException as error:
@@ -150,10 +161,11 @@ def read_output(channel, total_timeout=60.0):
 
 
 async def output(ip, user, password):
-    channel = await connect_ssh_to_server(ip, user, password)
-    output = await asyncio.to_thread(read_output, channel)
-    logger.debug("функция output завершён")
-    return output
+    client, channel = await connect_ssh_to_server(ip, user, password)
+    try:
+        return await asyncio.to_thread(read_output, channel)
+    finally:
+        client.close()
 
 
 def clean_terminal_output(text: str) -> str:

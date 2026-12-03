@@ -72,7 +72,7 @@ With the local settings above, the web interface is at `http://127.0.0.1:8000/` 
 | --- | --- |
 | `make lint` | Run Ruff. |
 | `make test-api` | Run FastAPI page smoke tests. Set the application environment variables before collecting tests. |
-| `make test-bot` | Run integration tests against a running bot with an authorized Telethon test account. The add-server test currently expects the IP prompt first, while the bot now asks for an SSH username first. |
+| `make test-bot` | Run integration tests against a running bot with an authorized Telethon test account. |
 
 [Docker Compose](docker-compose.yml) defines services for the bot, API, and PostgreSQL. The current setup needs additional configuration: pass the required environment variables to the application containers and supply or remove the `init.sql` bind mount.
 
@@ -142,7 +142,7 @@ uv run python -m api.api_main
 | --- | --- |
 | `make lint` | Запускает Ruff. |
 | `make test-api` | Запускает базовые тесты страниц FastAPI. Перед запуском задайте переменные окружения приложения. |
-| `make test-bot` | Запускает интеграционные тесты с работающим ботом и авторизованным тестовым аккаунтом Telethon. Тест добавления сервера пока ожидает первым запрос IP-адреса, а бот сначала запрашивает имя пользователя SSH. |
+| `make test-bot` | Запускает интеграционные тесты с работающим ботом и авторизованным тестовым аккаунтом Telethon. |
 
 В [Docker Compose](docker-compose.yml) описаны сервисы бота, API и PostgreSQL. Для запуска текущей конфигурации нужно передать контейнерам приложения обязательные переменные окружения и добавить `init.sql` или убрать его монтирование.
 

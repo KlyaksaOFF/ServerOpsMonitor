@@ -51,6 +51,8 @@ button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
             {% if auth %}<span id="connection-status" class="status-connected">● Authorized</span>{% else %}<span id="connection-status" class="status-disconnected">● Not Authorized</span>{% endif %}
         </div>
         <p>Connect to a remote Linux server and execute commands.</p>
+        <p id="session-timer" role="timer"
+           {% if auth %}data-expires-at="{{ expires_at }}" data-server-now="{{ server_now }}"{% else %}hidden{% endif %}></p>
     </div>
     <form method="post" action="/terminal" id="connect-form">
         <div class="connect-card">
@@ -86,7 +88,44 @@ button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
     const connectForm = document.getElementById('connect-form');
     const connectButton = document.getElementById('connect-btn');
     const connectionStatus = document.getElementById('connection-status');
+    const sessionTimer = document.getElementById('session-timer');
     let authorized = connectionStatus.classList.contains('status-connected');
+    let countdown = null;
+    let deadline = 0;
+
+    function stopCountdown() {
+        clearInterval(countdown);
+        countdown = null;
+        sessionTimer.hidden = true;
+    }
+
+    function updateCountdown() {
+        const remaining = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+        if (remaining === 0) {
+            stopCountdown();
+            authorized = false;
+            input.disabled = button.disabled = true;
+            header.textContent = 'disconnected@terminal:~#';
+            setStatus('disconnected');
+            document.getElementById('current-prompt')?.remove();
+            append('[SYSTEM] SSH session expired. Connect again.\n', 'system');
+            return;
+        }
+
+        const minutes = String(Math.floor(remaining / 60)).padStart(2, '0');
+        const seconds = String(remaining % 60).padStart(2, '0');
+        sessionTimer.textContent = `Session time left: ${minutes}:${seconds}`;
+    }
+
+    function startCountdown(timing, receivedAt) {
+        const duration = Number(timing?.dataset.expiresAt) - Number(timing?.dataset.serverNow);
+        if (!Number.isFinite(duration)) throw new Error('Missing SSH session expiration.');
+        stopCountdown();
+        deadline = receivedAt + duration;
+        sessionTimer.hidden = false;
+        countdown = setInterval(updateCountdown, 250);
+        updateCountdown();
+    }
 
     function setStatus(state) {
         connectionStatus.className = `status-${state}`;
@@ -134,6 +173,7 @@ button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
         const data = new FormData(connectForm);
         busy = true;
         authorized = false;
+        stopCountdown();
         connectButton.disabled = input.disabled = button.disabled = true;
         connectButton.textContent = 'Connecting...';
         setStatus('pending');
@@ -142,6 +182,7 @@ button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
         append(`[SYSTEM] Connecting to ${data.get('ip')}...\n`, 'system');
         try {
             const response = await fetch(connectForm.action, {method: 'POST', body: data});
+            const receivedAt = performance.now();
             if (!response.ok) throw await responseError(response);
             // Existing backend returns a rendered Jinja template on success.
             const page = new DOMParser().parseFromString(await response.text(), 'text/html');
@@ -162,7 +203,9 @@ button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
             historyIndex = 0;
             draft = '';
             input.value = '';
+            startCountdown(page.getElementById('session-timer'), receivedAt);
         } catch (error) {
+            authorized = false;
             showError(error);
             append('[SYSTEM] Connection attempt failed.\n', 'system');
             setStatus('disconnected');
@@ -251,11 +294,21 @@ button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
                 append(header.textContent.trim(), 'prompt').id = 'current-prompt';
                 input.focus();
             } else {
+                stopCountdown();
                 header.textContent = 'disconnected@terminal:~#';
                 setStatus('disconnected');
                 append('[SYSTEM] Reconnect before executing another command.\n', 'system');
             }
         }
+    });
+
+    if (authorized) {
+        const navigation = performance.getEntriesByType('navigation')[0];
+        startCountdown(sessionTimer, navigation?.responseStart ?? performance.now());
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && countdown !== null) updateCountdown();
     });
 </script>
 </body>

@@ -48,7 +48,8 @@ async def process_username(message: types.Message, state: FSMContext):
 async def process_ip(message: types.Message, state: FSMContext):
     server_ip = message.text.strip()
     user_id = message.from_user.id
-    response = ResponseBotServers(ip=server_ip, user_id=user_id)
+    data = await state.get_data()
+    response = ResponseBotServers(ip=server_ip, user_id=user_id, username=data.get("username"))
 
     await response.process_ip(state=state, message=message)
 
@@ -70,7 +71,7 @@ async def process_password(message: types.Message, state: FSMContext):
 @router.callback_query(F.data.startswith("server_"))
 async def ip_server(callback: CallbackQuery):
     server_id = int(callback.data.split("_")[1])
-    response = ResponseBotServers(server_id=server_id)
+    response = ResponseBotServers(server_id=server_id, user_id=callback.from_user.id)
     server = await response.get_server()
 
     if not server:
@@ -83,7 +84,7 @@ async def ip_server(callback: CallbackQuery):
 async def info_server(callback: CallbackQuery):
 
     server_id = int(callback.data.split("_")[1])
-    response = ResponseBotServers(server_id=server_id)
+    response = ResponseBotServers(server_id=server_id, user_id=callback.from_user.id)
     server = await response.get_server()
 
     if not server:
@@ -99,7 +100,9 @@ async def info_server(callback: CallbackQuery):
 async def remove_server(callback: CallbackQuery):
     try:
         server_id = int(callback.data.split("_")[1])
-        response = ResponseBotServers(server_id=server_id)
+        response = ResponseBotServers(server_id=server_id, user_id=callback.from_user.id)
+        if not await response.get_server():
+            return await callback.answer(NOT_SERVER, show_alert=True)
         await response.remove_server()
         await callback.message.answer('Server removed')
 
@@ -113,7 +116,7 @@ async def remove_server(callback: CallbackQuery):
 async def update_server(callback: CallbackQuery):
     server_id = int(callback.data.split("_")[1])
 
-    response = ResponseBotServers(server_id=server_id)
+    response = ResponseBotServers(server_id=server_id, user_id=callback.from_user.id)
     server = await response.get_server()
 
     if not server:
@@ -133,7 +136,7 @@ async def update_server(callback: CallbackQuery):
 @router.callback_query(F.data.startswith("autocheck_"))
 async def authcheck_function(callback: CallbackQuery):
     server_id = int(callback.data.split("_")[1])
-    response = ResponseBotServers(server_id=server_id)
+    response = ResponseBotServers(server_id=server_id, user_id=callback.from_user.id)
     server = await response.get_server()
 
     if not server:
