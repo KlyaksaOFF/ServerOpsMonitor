@@ -50,12 +50,13 @@ async def validate_result_ip_telegram(server_ip, username, user_id, state: FSMCo
     return 'ip_in_db'
 
 
-async def validate_result_ip_api(ip, user_id):
+async def validate_result_ip_api(ip, username, user_id):
     from repositories.server_repository import check_user_have_server_ip
 
     server = await check_user_have_server_ip(
         user_id=user_id,
-        server_ip=ip
+        server_ip=ip,
+        username=username,
     )
 
     if not server:
@@ -72,17 +73,19 @@ async def validate_result_ip_api(ip, user_id):
 
 
 class ProcessCreateServer:
-    def __init__(self, user_id, password, ip):
+    def __init__(self, user_id, username, password, ip):
         self.user_id = user_id
         self.password = password
         self.ip = ip
+        self.username = username
 
     async def validate_and_create_server(self):
 
         result_validate_server = \
             await validate_result_ip_api(
             ip=self.ip,
-            user_id=self.user_id
+            user_id=self.user_id,
+            username=self.username,
         )
 
         match result_validate_server:
@@ -91,6 +94,7 @@ class ProcessCreateServer:
                 await create_server(
                     user_id=self.user_id,
                     password=self.password,
+                    username=self.username,
                     ip=self.ip)
                 response = RedirectResponse(url='/servers', status_code=303)
                 response.set_cookie("flash", "Server added successfully")

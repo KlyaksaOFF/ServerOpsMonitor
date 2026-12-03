@@ -46,15 +46,17 @@ async def get_add_server(request: Request):
 async def post_add_server(
         request: Request,
         password: Annotated[str, Form()],
+        username: Annotated[str, Form()],
         ip: Annotated[str, Form()],
-        response_class=HTMLResponse
     ):
     try:
         user_id = int(request.cookies.get("user_id"))
-        response = ResponseApiServers(user_id=user_id, password=password, ip=ip)
+        print(f'Username: {username}, IP: {ip}, User ID: {user_id}')
+        response = ResponseApiServers(user_id=user_id, username=username, password=password, ip=ip)
         return await response.post_add_server()
     except Exception as e:
-        return {e}
+        print(f'Ошибка post_add_server: {e}')
+        raise
 
 
 @router.post('/servers/{user_id}/{server_id}')

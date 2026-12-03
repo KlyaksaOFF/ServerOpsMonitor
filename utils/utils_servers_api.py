@@ -25,12 +25,14 @@ class ResponseApiServers(RequestToRepository):
                  server_id=None,
                  password=None,
                  ip=None,
+                 username=None,
                  current_user_id=None):
 
         self.user_id = user_id
         self.server_id = server_id
         self.password = password
         self.ip = ip
+        self.username = username
         self.current_user_id = current_user_id
 
     @staticmethod
@@ -80,6 +82,7 @@ class ResponseApiServers(RequestToRepository):
         encrypted_password = EncryptionPassword().encode(self.password)
         response = ProcessCreateServer(
             user_id=self.user_id,
+            username=self.username,
             password=encrypted_password,
             ip=self.ip)
         return await response.validate_and_create_server()
